@@ -120,7 +120,7 @@ func completion(txt string) string {
 					"Даты и факты не изменять. " +
 					"Звёздочками не обрамлять. " +
 					"Букву \"ё\" не менять на \"е\". " +
-					"Не фантазируй.",
+					"Исправь стилистику сообщения.",
 			},
 			{
 				Role:    "user",
@@ -135,10 +135,10 @@ func completion(txt string) string {
 	httpReq.Header.Set("Accept", "application/json")
 	httpReq.Header.Set("Authorization", fmt.Sprintf("Bearer %s", gigachatToken))
 	resp, err := httpClient.Do(httpReq)
-	defer resp.Body.Close()
 	if err != nil {
 		return err.Error()
 	}
+	defer resp.Body.Close()
 	bodyBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return err.Error()
