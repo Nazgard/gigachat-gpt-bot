@@ -58,7 +58,7 @@ func textCorrectionHandler(ctx context.Context, b *bot.Bot, update *models.Updat
 		}
 		_, err := b.SendMessage(ctx, &messageParams)
 		if err != nil {
-			fmt.Println(err.Error())
+			log.Println(err.Error())
 		}
 		return
 	}
@@ -71,19 +71,30 @@ func textCorrectionHandler(ctx context.Context, b *bot.Bot, update *models.Updat
 		}
 		_, err := b.SendMessage(ctx, &messageParams)
 		if err != nil {
-			fmt.Println(err.Error())
+			log.Println(err.Error())
 		}
 		return
 	}
+
+	awaitMessage, err := b.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID:          update.Message.Chat.ID,
+		MessageThreadID: update.Message.MessageThreadID,
+		Text:            "Запрос принял. Обрабатываю...",
+	})
+	if err != nil {
+		log.Println(err.Error())
+	}
+
 	patchedText := completion(sourceText)
 
-	messageParams := bot.SendMessageParams{
-		ChatID: update.Message.Chat.ID,
-		Text:   patchedText,
+	editMessageParams := bot.EditMessageTextParams{
+		ChatID:    update.Message.Chat.ID,
+		MessageID: awaitMessage.ID,
+		Text:      patchedText,
 	}
-	msg, err := b.SendMessage(ctx, &messageParams)
+	msg, err := b.EditMessageText(ctx, &editMessageParams)
 	if err != nil {
-		fmt.Println(err.Error())
+		log.Println(err.Error())
 	}
 
 	diffs := dmp.DiffMain(sourceText, patchedText, false)
@@ -100,7 +111,7 @@ func textCorrectionHandler(ctx context.Context, b *bot.Bot, update *models.Updat
 	}
 	_, err = b.SendDocument(ctx, &docParams)
 	if err != nil {
-		fmt.Println(err.Error())
+		log.Println(err.Error())
 	}
 }
 
@@ -110,7 +121,7 @@ func completion(txt string) string {
 		return err.Error()
 	}
 	req := gptReq{
-		Model:       "GigaChat:latest",
+		Model:       "GigaChat-Pro",
 		Temperature: 0.7,
 		Messages: []Message{
 			{
@@ -143,6 +154,7 @@ func completion(txt string) string {
 	if err != nil {
 		return err.Error()
 	}
+	log.Printf("Received gigachat response %s", bodyBytes)
 	var s gptRes
 	err = json.Unmarshal(bodyBytes, &s)
 	if err != nil {
