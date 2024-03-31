@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -155,6 +156,10 @@ func completion(txt string) string {
 		return err.Error()
 	}
 	log.Printf("Received gigachat response %s", bodyBytes)
+	if resp.StatusCode > 299 || resp.StatusCode < 200 {
+		log.Printf("Wrong response gigachat status %d", resp.StatusCode)
+		return fmt.Sprintf("Gigachat ответил с ошибкой %d\n%s", resp.StatusCode, bodyBytes)
+	}
 	var s gptRes
 	err = json.Unmarshal(bodyBytes, &s)
 	if err != nil {
@@ -175,6 +180,7 @@ func getGigachatToken() (string, error) {
 		req.Header.Set("Accept", "application/json")
 		req.Header.Set("RqUID", uuid.NewString())
 		req.Header.Set("Authorization", fmt.Sprintf("Basic %s", config.GigachatKey))
+		log.Println("Request token")
 		res, err := httpClient.Do(req)
 		if err != nil {
 			return err
@@ -183,6 +189,10 @@ func getGigachatToken() (string, error) {
 		b, err := io.ReadAll(res.Body)
 		if err != nil {
 			return err
+		}
+		log.Printf("Token response %s", b)
+		if res.StatusCode < 200 || res.StatusCode > 299 {
+			return errors.New(fmt.Sprintf("token response wrong status code %d", res.StatusCode))
 		}
 		var t OAuthToken
 		err = json.Unmarshal(b, &t)
@@ -198,7 +208,7 @@ func getGigachatToken() (string, error) {
 			return "", err
 		}
 	}
-	expiresAt := time.Unix(gigachatAuthToken.ExpiresAt, 0)
+	expiresAt := time.UnixMilli(gigachatAuthToken.ExpiresAt)
 	if expiresAt.Compare(time.Now()) == -1 {
 		err := reqFnc()
 		if err != nil {
