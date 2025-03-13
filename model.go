@@ -1,10 +1,11 @@
 package main
 
 type Config struct {
-	CompletionEndpoint string `long:"CompletionEndpoint" default:"https://gigachat.devices.sberbank.ru/api/v1/chat/completions" env:"COMPLETION_ENDPOINT" description:"url for completions"`
-	TgBotKey           string `long:"TgBotKey" env:"TG_BOT_KEY" description:"private key for tg bot"`
-	GigachatKey        string `long:"GigachatKey" env:"GIGACHAT_KEY" description:"private key for gigachat in base64"`
-	MessageMaxSize     int    `long:"MessageMaxSize" env:"MESSAGE_MAX_SIZE" default:"4096" description:"telegram message max size"`
+	CompletionEndpoint 		string `long:"CompletionEndpoint" default:"https://gigachat.devices.sberbank.ru/api/v1/chat/completions" env:"COMPLETION_ENDPOINT" description:"url for completions"`
+	TgBotKey           		string `long:"TgBotKey" env:"TG_BOT_KEY" description:"private key for tg bot"`
+	GigachatKey        		string `long:"GigachatKey" env:"GIGACHAT_KEY" description:"private key for gigachat in base64"`
+	MessageMaxSize     		int    `long:"MessageMaxSize" env:"MESSAGE_MAX_SIZE" default:"4096" description:"telegram message max size"`
+	GigachatModel           string `long:"GigachatModel" env:"GIGACHAT_MODEL" default:"GigaChat-2" description:"LLM model"`
 }
 
 type OAuthToken struct {

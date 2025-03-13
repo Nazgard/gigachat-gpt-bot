@@ -122,7 +122,7 @@ func completion(txt string) string {
 		return err.Error()
 	}
 	req := gptReq{
-		Model:       "GigaChat-Pro",
+		Model:       config.GigachatModel,
 		Temperature: 0.7,
 		Messages: []Message{
 			{
