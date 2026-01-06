@@ -6,21 +6,25 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"time"
+
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/google/uuid"
 	"github.com/sergi/go-diff/diffmatchpatch"
 	"github.com/umputun/go-flags"
-	"io"
-	"log"
-	"net/http"
-	"os"
-	"os/signal"
-	"time"
+	"golang.org/x/net/proxy"
 )
 
 var dmp = diffmatchpatch.New()
 var httpClient = http.Client{Timeout: 1 * time.Minute}
+var proxyHttpClient = http.Client{Timeout: 1 * time.Minute}
 var config = &Config{}
 var allowedUserIds = map[int64]any{2170045: nil, 980797409: nil}
 var gigachatAuthToken OAuthToken
@@ -33,8 +37,11 @@ func main() {
 		log.Fatal(err)
 	}
 
+	initProxy()
+
 	opts := []bot.Option{
 		bot.WithDefaultHandler(textCorrectionHandler),
+		bot.WithHTTPClient(1*time.Second, &proxyHttpClient),
 	}
 
 	b, err := bot.New(config.TgBotKey, opts...)
@@ -48,6 +55,31 @@ func main() {
 	case <-ctx.Done():
 		return
 	}
+}
+
+func initProxy() {
+	if !config.Proxy.Enabled {
+		return
+	}
+	var auth proxy.Auth
+	if config.Proxy.User != "" && config.Proxy.Pass != "" {
+		auth = proxy.Auth{
+			User:     config.Proxy.User,
+			Password: config.Proxy.Pass,
+		}
+	}
+	dealer, err := proxy.SOCKS5("tcp", config.Proxy.Addr, &auth, proxy.Direct)
+	if err != nil {
+		log.Fatalf("Failed to connect to proxy: %s", err)
+	}
+
+	dealContext := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return dealer.Dial(network, address)
+	}
+
+	transport := &http.Transport{}
+	transport.DialContext = dealContext
+	log.Printf("Proxy %s enabled", config.Proxy.Addr)
 }
 
 func textCorrectionHandler(ctx context.Context, b *bot.Bot, update *models.Update) {

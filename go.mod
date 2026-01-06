@@ -1,6 +1,6 @@
 module bot-yandex-gpt
 
-go 1.22.0
+go 1.25
 
 require (
 	github.com/go-telegram/bot v1.1.6
@@ -8,4 +8,7 @@ require (
 	github.com/umputun/go-flags v1.5.1
 )
 
-require github.com/google/uuid v1.6.0
+require (
+	github.com/google/uuid v1.6.0
+	golang.org/x/net v0.48.0
+)
