@@ -18,12 +18,6 @@ import (
 	"bot-yandex-gpt/internal/telegram"
 )
 
-// allowedUsers lists Telegram user IDs that may use the bot.
-var allowedUsers = []int64{
-	2170045,
-	980797409,
-}
-
 func main() {
 	cfg, err := config.Load(os.Args[1:])
 	if err != nil {
@@ -52,7 +46,7 @@ func run(cfg config.Config) error {
 	b, err := telegram.New(telegram.Options{
 		Token:        cfg.TgBotKey,
 		Proxy:        cfg.Proxy,
-		AllowedUsers: allowedUsers,
+		AllowedUsers: cfg.AllowedUserIDs,
 		MaxInputSize: cfg.MessageMaxSize,
 		Corrector:    corrector.New(llm),
 	})

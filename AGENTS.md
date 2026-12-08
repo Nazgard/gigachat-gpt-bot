@@ -21,6 +21,7 @@ All config via CLI flags or env vars (uses `github.com/umputun/go-flags`):
 |------|-----|----------|---------|
 | `--TgBotKey` | `TG_BOT_KEY` | Yes | - |
 | `--GigachatKey` | `GIGACHAT_KEY` | Yes | - |
+| `--AllowedUsers` | `ALLOWED_USERS` (comma-separated) | Yes | - |
 | `--CompletionEndpoint` | `COMPLETION_ENDPOINT` | No | `https://gigachat.devices.sberbank.ru/api/v1/chat/completions` |
 | `--MessageMaxSize` | `MESSAGE_MAX_SIZE` | No | 4096 |
 | `--GigachatModel` | `GIGACHAT_MODEL` | No | GigaChat-2 |
@@ -33,7 +34,7 @@ Proxy (optional):
 
 ## Project Structure
 
-- **main.go**: Entry point, wiring, graceful shutdown, `allowedUsers`
+- **main.go**: Entry point, wiring, graceful shutdown
 - **internal/config**: Flags and env parsing
 - **internal/gigachat**: GigaChat API client (OAuth token cache, completions)
 - **internal/corrector**: Proofreading prompt
@@ -42,7 +43,7 @@ Proxy (optional):
 
 ## Key Implementation Details
 
-- **Allowed users**: Hardcoded in `allowedUsers` in main.go. Add new users by editing this slice.
+- **Allowed users**: Telegram user IDs from `ALLOWED_USERS` / `--AllowedUsers` (comma-separated); the bot does not start if the list is missing or invalid.
 - **Token auth**: OAuth token cached behind a mutex, refreshed before expiry or on 401 (`internal/gigachat`)
 - **Response format**: 👀 reaction, then the corrected text with an expandable word diff; HTML diff document only when the diff exceeds one message (`compose()` in `internal/telegram/text.go`)
 - **Streaming**: GigaChat SSE shown through `sendMessageDraft` (private chats only), stoppable by the user (`stopped_message_generation` update)
