@@ -284,9 +284,8 @@ func (app *App) getGigachatToken(ctx context.Context) (string, error) {
 			return fmt.Errorf("read response: %w", err)
 		}
 
-		log.Printf("Token response: %s", respBody)
-
 		if !isSuccess(res.StatusCode) {
+			log.Printf("Token error response: %s", respBody)
 			return fmt.Errorf("token response status %d", res.StatusCode)
 		}
 
