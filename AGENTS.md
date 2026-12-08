@@ -5,6 +5,7 @@
 ```bash
 # Local development
 go run .
+go test ./...
 
 # Docker (default Makefile targets)
 make build   # docker build
@@ -32,16 +33,20 @@ Proxy (optional):
 
 ## Project Structure
 
-- **main.go**: Entry point, bot handler, GigaChat API calls, proxy setup
-- **model.go**: Config struct and API request/response types
+- **main.go**: Entry point, wiring, graceful shutdown, `allowedUsers`
+- **internal/config**: Flags and env parsing
+- **internal/gigachat**: GigaChat API client (OAuth token cache, completions)
+- **internal/corrector**: Proofreading prompt
+- **internal/telegram**: Update handler, drafts, message layout and diff, HTTP client with SOCKS5
 - **vendor/**: Vendored dependencies (no go mod tidy)
 
 ## Key Implementation Details
 
-- **Allowed users**: Hardcoded in `NewApp()` in main.go (`allowedUsers` map). Add new users by editing this map.
-- **Token auth**: OAuth token cached with expiry check (`getGigachatToken()` in main.go)
-- **Response format**: Replies with corrected text + HTML diff document
-- **Proxy**: SOCKS5 only (`initProxy()` in main.go)
+- **Allowed users**: Hardcoded in `allowedUsers` in main.go. Add new users by editing this slice.
+- **Token auth**: OAuth token cached behind a mutex, refreshed before expiry or on 401 (`internal/gigachat`)
+- **Response format**: 👀 reaction, then the corrected text with an expandable word diff; HTML diff document only when the diff exceeds one message (`compose()` in `internal/telegram/text.go`)
+- **Streaming**: GigaChat SSE shown through `sendMessageDraft` (private chats only), stoppable by the user (`stopped_message_generation` update)
+- **Proxy**: SOCKS5 only, Telegram traffic only (`internal/telegram/client.go`)
 
 ## Docker Registry
 

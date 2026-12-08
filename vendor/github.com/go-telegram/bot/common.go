@@ -1,21 +1,24 @@
 package bot
 
 import (
+	"crypto/hmac"
+	"encoding/json"
 	"math/rand"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
 )
 
-// escape special symbols in text for MarkdownV2 parse mode
+const shouldBeEscaped = "_*[]()~`>#+-=|{}.!"
 
-var shouldBeEscaped = "_*[]()~`>#+-=|{}.!"
-
-// EscapeMarkdown escapes special symbols for Telegram MarkdownV2 syntax
+// EscapeMarkdown escapes plain text for Telegram MarkdownV2 syntax.
+// Use it for user input and other dynamic text.
+// For example, EscapeMarkdown("Hello_world") returns "Hello\_world".
 func EscapeMarkdown(s string) string {
 	var result []rune
 	for _, r := range s {
-		if strings.ContainsRune(shouldBeEscaped, r) {
+		if r == '\\' || strings.ContainsRune(shouldBeEscaped, r) {
 			result = append(result, '\\')
 		}
 		result = append(result, r)
@@ -23,7 +26,9 @@ func EscapeMarkdown(s string) string {
 	return string(result)
 }
 
-// EscapeMarkdownUnescaped escapes unescaped special symbols for Telegram Markdown v2 syntax
+// EscapeMarkdownUnescaped escapes special symbols that are not already escaped
+// for Telegram MarkdownV2 syntax. Use it for text that may already contain
+// MarkdownV2 escapes.
 func EscapeMarkdownUnescaped(s string) string {
 	var result []rune
 	var escaped bool
@@ -41,10 +46,6 @@ func EscapeMarkdownUnescaped(s string) string {
 	}
 	return string(result)
 }
-
-// log functions
-
-// random string generator
 
 const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -79,4 +80,61 @@ func RandomString(n int) string {
 	}
 
 	return string(b)
+}
+
+// WebAppUser represents user model from webapp request
+type WebAppUser struct {
+	ID                    int64  `json:"id"`
+	IsBot                 bool   `json:"is_bot"`
+	FirstName             string `json:"first_name"`
+	LastName              string `json:"last_name"`
+	Username              string `json:"username"`
+	LanguageCode          string `json:"language_code"`
+	IsPremium             bool   `json:"is_premium"`
+	AddedToAttachmentMenu bool   `json:"added_to_attachment_menu"`
+	AllowsWriteToPM       bool   `json:"allows_write_to_pm"`
+	PhotoURL              string `json:"photo_url"`
+}
+
+// ValidateWebappRequest validates Mini App init data.
+// values must already be decoded, as returned by url.ParseQuery or http.Request.URL.Query.
+// It uses the first value per key and leaves values unchanged.
+// An empty token, LF in signed names or values, or '=' in signed names returns nil, false.
+func ValidateWebappRequest(values url.Values, token string) (user *WebAppUser, ok bool) {
+	fields := prepareWebAppRequest(values, token)
+	if fields == nil {
+		return nil, false
+	}
+
+	expected := webAppHMAC(token, webAppDataCheckString(fields))
+	if !hmac.Equal([]byte(expected), []byte(values.Get("hash"))) {
+		return nil, false
+	}
+
+	var u WebAppUser
+	if v, ok := fields["user"]; ok {
+		if err := json.Unmarshal([]byte(v), &u); err != nil {
+			return nil, false
+		}
+	}
+
+	return &u, true
+}
+
+func prepareWebAppRequest(values url.Values, token string) map[string]string {
+	if token == "" {
+		return nil
+	}
+
+	fields := make(map[string]string, len(values))
+	for k, v := range values {
+		if k == "hash" {
+			continue
+		}
+		if len(v) == 0 || !isUnambiguousWebAppField(k, v[0]) {
+			return nil
+		}
+		fields[k] = v[0]
+	}
+	return fields
 }

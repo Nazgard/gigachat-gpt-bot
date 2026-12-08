@@ -17,33 +17,30 @@ func applyMiddlewares(h HandlerFunc, m ...Middleware) HandlerFunc {
 	return wrapped
 }
 
-// ProcessUpdate allows you to process update
+// ProcessUpdate finds the handler for upd, applies the bot middlewares and runs
+// it. The handler runs in a new goroutine, or in the calling goroutine with
+// WithNotAsyncHandlers.
 func (b *Bot) ProcessUpdate(ctx context.Context, upd *models.Update) {
-	h := b.defaultHandlerFunc
+	h := b.findHandler(upd)
 
-	defer func() {
-		applyMiddlewares(h, b.middlewares...)(ctx, b, upd)
-	}()
+	r := applyMiddlewares(h, b.middlewares...)
 
-	if upd.Message != nil {
-		h = b.findHandler(HandlerTypeMessageText, upd)
+	if b.notAsyncHandlers {
+		r(ctx, b, upd)
 		return
 	}
-	if upd.CallbackQuery != nil {
-		h = b.findHandler(HandlerTypeCallbackQueryData, upd)
-		return
-	}
+
+	go r(ctx, b, upd)
 }
 
-func (b *Bot) findHandler(handlerType HandlerType, upd *models.Update) HandlerFunc {
+func (b *Bot) findHandler(upd *models.Update) HandlerFunc {
 	b.handlersMx.RLock()
 	defer b.handlersMx.RUnlock()
 
+	usernames := b.botUsernames()
 	for _, h := range b.handlers {
-		if h.handlerType == handlerType {
-			if h.match(upd) {
-				return h.handler
-			}
+		if h.match(upd, usernames...) {
+			return h.handler
 		}
 	}
 
