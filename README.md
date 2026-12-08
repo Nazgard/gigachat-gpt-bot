@@ -1,0 +1,66 @@
+# gigachat-gpt-bot
+
+Telegram-бот, который исправляет грамматические, орфографические и пунктуационные ошибки в тексте с помощью [GigaChat](https://developers.sber.ru/docs/ru/gigachat/overview).
+
+Вы отправляете боту сообщение, а в ответ получаете исправленный текст и HTML-файл с подсветкой изменений.
+
+## Запуск
+
+Нужны Go 1.27+, токен Telegram-бота и ключ авторизации GigaChat (base64).
+
+Задайте ключи:
+
+```powershell
+$env:TG_BOT_KEY = "<токен бота>"
+```
+
+```powershell
+$env:GIGACHAT_KEY = "<ключ GigaChat>"
+```
+
+Запустите бота:
+
+```powershell
+go run .
+```
+
+API GigaChat использует сертификаты НУЦ Минцифры. Docker-образ добавляет их сам, а при локальном запуске корневой сертификат нужно установить в системе.
+
+### Docker
+
+```powershell
+docker build -t gigachat-gpt-bot .
+```
+
+```powershell
+docker run -d -e TG_BOT_KEY -e GIGACHAT_KEY gigachat-gpt-bot
+```
+
+`make deploy` собирает образ и отправляет его в Yandex Container Registry.
+
+## Настройки
+
+Параметры задаются флагами или переменными окружения.
+
+| Флаг | Переменная | По умолчанию |
+|------|------------|--------------|
+| `--TgBotKey` | `TG_BOT_KEY` | обязателен |
+| `--GigachatKey` | `GIGACHAT_KEY` | обязателен |
+| `--CompletionEndpoint` | `COMPLETION_ENDPOINT` | `https://gigachat.devices.sberbank.ru/api/v1/chat/completions` |
+| `--GigachatModel` | `GIGACHAT_MODEL` | `GigaChat-2` |
+| `--MessageMaxSize` | `MESSAGE_MAX_SIZE` | `4096` |
+
+SOCKS5-прокси для Telegram (необязательно):
+
+| Флаг | Переменная | Назначение |
+|------|------------|------------|
+| `--ProxyEnable` | `ENABLED` | включить прокси |
+| `--ProxyAdd` | `ADDR` | адрес прокси |
+| `--ProxyUser` | `USER` | логин |
+| `--ProxyPass` | `PASS` | пароль |
+
+В Windows флаги пишутся через `/`, например `/ProxyEnable`.
+
+## Доступ
+
+Бот отвечает только пользователям из списка `allowedUsers` в функции `NewApp()` ([main.go](main.go)). Чтобы добавить пользователя, впишите туда его Telegram ID и пересоберите бота.
