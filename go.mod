@@ -1,6 +1,6 @@
 module bot-yandex-gpt
 
-go 1.25
+go 1.27
 
 require (
 	github.com/go-telegram/bot v1.1.6
