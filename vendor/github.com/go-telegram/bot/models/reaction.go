@@ -2,15 +2,15 @@ package models
 
 import (
 	"encoding/json"
-	"fmt"
 )
 
 // ReactionTypeType https://core.telegram.org/bots/api#reactiontype
-type ReactionTypeType int
+type ReactionTypeType string
 
 const (
-	ReactionTypeTypeEmoji ReactionTypeType = iota
-	ReactionTypeTypeCustomEmoji
+	ReactionTypeTypeEmoji       ReactionTypeType = "emoji"
+	ReactionTypeTypeCustomEmoji ReactionTypeType = "custom_emoji"
+	ReactionTypeTypePaid        ReactionTypeType = "paid"
 )
 
 // ReactionType https://core.telegram.org/bots/api#reactiontype
@@ -19,54 +19,67 @@ type ReactionType struct {
 
 	ReactionTypeEmoji       *ReactionTypeEmoji
 	ReactionTypeCustomEmoji *ReactionTypeCustomEmoji
+	ReactionTypePaid        *ReactionTypePaid
 }
 
 func (rt *ReactionType) MarshalJSON() ([]byte, error) {
 	switch rt.Type {
 	case ReactionTypeTypeEmoji:
-		rt.ReactionTypeEmoji.Type = "emoji"
-		return json.Marshal(rt.ReactionTypeEmoji)
+		return marshalVariant("ReactionType", rt.Type, rt.ReactionTypeEmoji, func(v *ReactionTypeEmoji) { v.Type = rt.Type })
 	case ReactionTypeTypeCustomEmoji:
-		rt.ReactionTypeCustomEmoji.Type = "custom_emoji"
-		return json.Marshal(rt.ReactionTypeCustomEmoji)
+		return marshalVariant("ReactionType", rt.Type, rt.ReactionTypeCustomEmoji, func(v *ReactionTypeCustomEmoji) { v.Type = rt.Type })
+	case ReactionTypeTypePaid:
+		return marshalVariant("ReactionType", rt.Type, rt.ReactionTypePaid, func(v *ReactionTypePaid) { v.Type = string(rt.Type) })
 	}
 
-	return nil, fmt.Errorf("unsupported ReactionType type")
+	return marshalUnknownVariant("ReactionType", "type", rt.Type)
 }
 
 func (rt *ReactionType) UnmarshalJSON(data []byte) error {
 	v := struct {
-		Type string `json:"type"`
+		Type ReactionTypeType `json:"type"`
 	}{}
 	err := json.Unmarshal(data, &v)
 	if err != nil {
 		return err
 	}
 
-	switch v.Type {
-	case "emoji":
-		rt.Type = ReactionTypeTypeEmoji
-		rt.ReactionTypeEmoji = &ReactionTypeEmoji{}
-		return json.Unmarshal(data, rt.ReactionTypeEmoji)
-	case "custom_emoji":
-		rt.Type = ReactionTypeTypeCustomEmoji
-		rt.ReactionTypeCustomEmoji = &ReactionTypeCustomEmoji{}
-		return json.Unmarshal(data, rt.ReactionTypeCustomEmoji)
+	if v.Type == "" {
+		return missingDiscriminator("ReactionType")
 	}
 
-	return fmt.Errorf("unsupported ReactionType type")
+	rt.Type = v.Type
+
+	switch v.Type {
+	case ReactionTypeTypeEmoji:
+		rt.ReactionTypeEmoji = &ReactionTypeEmoji{}
+		return json.Unmarshal(data, rt.ReactionTypeEmoji)
+	case ReactionTypeTypeCustomEmoji:
+		rt.ReactionTypeCustomEmoji = &ReactionTypeCustomEmoji{}
+		return json.Unmarshal(data, rt.ReactionTypeCustomEmoji)
+	case ReactionTypeTypePaid:
+		rt.ReactionTypePaid = &ReactionTypePaid{}
+		return json.Unmarshal(data, rt.ReactionTypePaid)
+	}
+
+	return nil
 }
 
 // ReactionTypeEmoji https://core.telegram.org/bots/api#reactiontypeemoji
 type ReactionTypeEmoji struct {
-	Type  string `json:"type"`
-	Emoji string `json:"emoji"`
+	Type  ReactionTypeType `json:"type"`
+	Emoji string           `json:"emoji"`
 }
 
 // ReactionTypeCustomEmoji https://core.telegram.org/bots/api#reactiontypecustomemoji
 type ReactionTypeCustomEmoji struct {
-	Type          string `json:"type"`
-	CustomEmojiID string `json:"custom_emoji_id"`
+	Type          ReactionTypeType `json:"type"`
+	CustomEmojiID string           `json:"custom_emoji_id"`
+}
+
+// ReactionTypePaid https://core.telegram.org/bots/api#reactiontypepaid
+type ReactionTypePaid struct {
+	Type string `json:"type"`
 }
 
 // MessageReactionUpdated https://core.telegram.org/bots/api#messagereactionupdated
