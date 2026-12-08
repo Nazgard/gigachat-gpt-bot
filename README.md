@@ -12,7 +12,7 @@ Telegram-бот, который исправляет грамматически�
 
 Нужны Go 1.27+, токен Telegram-бота и ключ авторизации GigaChat (base64).
 
-Задайте ключи:
+Задайте ключи и список пользователей:
 
 ```powershell
 $env:TG_BOT_KEY = "<токен бота>"
@@ -20,6 +20,10 @@ $env:TG_BOT_KEY = "<токен бота>"
 
 ```powershell
 $env:GIGACHAT_KEY = "<ключ GigaChat>"
+```
+
+```powershell
+$env:ALLOWED_USERS = "<Telegram ID через запятую>"
 ```
 
 Запустите бота:
@@ -37,7 +41,13 @@ docker build -t gigachat-gpt-bot .
 ```
 
 ```powershell
-docker run -d -e TG_BOT_KEY -e GIGACHAT_KEY gigachat-gpt-bot
+docker run -d -e TG_BOT_KEY -e GIGACHAT_KEY -e ALLOWED_USERS gigachat-gpt-bot
+```
+
+Вместо этого настройки можно хранить в файле: скопируйте [.env.example](.env.example) в `.env`, заполните и передайте контейнеру. Сам бот файл `.env` не читает.
+
+```powershell
+docker run -d --env-file .env gigachat-gpt-bot
 ```
 
 `make deploy` собирает образ и отправляет его в Yandex Container Registry.
@@ -50,6 +60,7 @@ docker run -d -e TG_BOT_KEY -e GIGACHAT_KEY gigachat-gpt-bot
 |------|------------|--------------|
 | `--TgBotKey` | `TG_BOT_KEY` | обязателен |
 | `--GigachatKey` | `GIGACHAT_KEY` | обязателен |
+| `--AllowedUsers` | `ALLOWED_USERS` | обязателен, см. [Доступ](#доступ) |
 | `--CompletionEndpoint` | `COMPLETION_ENDPOINT` | `https://gigachat.devices.sberbank.ru/api/v1/chat/completions` |
 | `--GigachatModel` | `GIGACHAT_MODEL` | `GigaChat-2` |
 | `--MessageMaxSize` | `MESSAGE_MAX_SIZE` | `4096` |
@@ -67,4 +78,4 @@ SOCKS5-прокси для Telegram (необязательно):
 
 ## Доступ
 
-Бот отвечает только пользователям из списка `allowedUsers` в [main.go](main.go). Чтобы добавить пользователя, впишите туда его Telegram ID и пересоберите бота.
+Бот отвечает только пользователям из списка `ALLOWED_USERS`: это их Telegram ID через запятую. Чтобы добавить пользователя, допишите его ID и перезапустите бота.
